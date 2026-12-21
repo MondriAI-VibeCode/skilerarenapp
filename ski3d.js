@@ -245,14 +245,23 @@ function create(host){
  const arr=[0,1].map(()=>{const g=new T.Group(),a=new T.Mesh(new T.CylinderGeometry(.022,.022,1,12),om(0x7a2bff,.92)),b=new T.Mesh(new T.ConeGeometry(.055,.12,16),om(0x7a2bff,.92));a.position.y=.5;b.position.y=1.05;a.renderOrder=b.renderOrder=11;g.add(a,b);g.userData={a,b};OV.add(g);return g});
  const pick=ball(0xffffff,.1);pick.material.opacity=.55;pick.visible=false;
 
- const st={tech:'lang',F:{},t:.2,play:true,speed:.5,az:.6,el:.16,dist:6,follow:true,axes:false,com:false,load:false,compare:false,pick:null,wie:'volw',omg:'piste',stand:null,drill:null,stap:1,cyc:0},api={st,onframe:null};
+ const st={tech:'lang',F:{},t:.2,play:true,speed:.5,az:.6,el:.16,dist:6,follow:true,axes:false,com:false,load:false,compare:false,pick:null,wie:'volw',omg:'piste',stand:null,drill:null,stap:1,cyc:0,rij:null,focus:0},api={st,onframe:null};
  let cfg,path,icfg,ipath;
- api.load=o=>{Object.assign(st,o);st.F={...(o.F||st.F)};cfg=techOf(st.tech,st.F,st.drill,st.stap,st.wie,st.omg);path=pathOf(cfg);icfg=techOf(st.tech,{},null,1,st.wie,st.omg);ipath=pathOf(icfg);omgeving(path.per);sv.forEach(q=>q[3]=0);sp.fill(-99);st.cyc=0;tracks();if(st.stand){const v=path.per/cfg.dur,a=-Math.min(32,v*6)/path.per;st.cyc=Math.floor(a);st.t=a-st.cyc;st.end=Math.min(15,v*3.2)/path.per}draw(0)};
+ api.load=o=>{Object.assign(st,o);st.F={...(o.F||st.F)};cfg=techOf(st.tech,st.F,st.drill,st.stap,st.wie,st.omg);path=pathOf(cfg);icfg=techOf(st.tech,{},null,1,st.wie,st.omg);ipath=pathOf(icfg);omgeving(path.per);sv.forEach(q=>q[3]=0);sp.fill(-99);st.cyc=0;tracks();if(st.stand){const v=path.per/cfg.dur,a=-Math.min(32,v*6)/path.per;st.cyc=Math.floor(a);st.t=a-st.cyc;st.end=Math.min(15,v*3.2)/path.per+(st.rij?(st.rij.length-1)*GAT/cfg.len:0)}if(!st.rij)me.kleed(st.wie);{const q=st.rij?15:3.2;if(sun.shadow.camera.right!==q){Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q});sun.shadow.camera.updateProjectionMatrix()}}draw(0)};
  function tracks(){for(const k of[0,1]){const P=[],I=[];let n=0;for(let c=-CY;c<=0;c++)for(let i=0;i<=path.N;i++){const t=i/path.N,p=poseAt(cfg,st.F,Math.min(t,.9999)),f=feet(p,path.P[i][0]+c*path.dx,path.P[i][1]+c*path.per)[k],rel=Math.abs(Math.sin(f.yaw-p.psi)),w=((env.sink?.1:.032)+rel*.72)*env.k,ox=path.P[i][0]+c*path.dx,oz=path.P[i][1]+c*path.per,cx=Math.cos(p.psi),sx=-Math.sin(p.psi);{const X=ox+(f.x-ox)*env.k,Zz=oz+(f.z-oz)*env.k,e=env.A?.014:.004;P.push(X+cx*w,env.h(X+cx*w,Zz+sx*w)+e,Zz+sx*w,X-cx*w,env.h(X-cx*w,Zz-sx*w)+e,Zz-sx*w)}if(i||c>-CY)I.push(n-2,n-1,n,n,n-1,n+1);n+=2}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);trail[k].geometry.dispose();trail[k].geometry=g}}
  const tgt=v3(),hd={v:0};
+ // rij: skiërs rijden achter elkaar op hetzelfde spoor; st.rij = [fouten per skiër], st.focus = wie de camera volgt (-1 = groep)
+ const JAS=[0xb00a14,0x07408e,0xd08a00,0x0a6b35,0x5a1a86,0xc23a00],GAT=4.6,extra=[],nrs=[];
+ const opPad=T=>{const k=Math.floor(T),f=T-k,[a,b]=path.at(f);return[f,a+k*path.dx,b+k*path.per]};
+ const nummer=i=>{const s=new T.Sprite(new T.SpriteMaterial({map:canvasTex(128,128,c=>{c.beginPath();c.arc(64,64,58,0,7);c.fillStyle='#fff';c.fill();c.lineWidth=9;c.strokeStyle='#15191e';c.stroke();c.fillStyle='#15191e';c.font='700 82px Lexend,Arial';c.textAlign='center';c.textBaseline='middle';c.fillText(i+1,64,70)}),fog:false,toneMapped:false,depthTest:false}));s.renderOrder=12;W.add(s);return s};
+ function rij(t){const n=st.rij?st.rij.length:0;while(extra.length<n-1){const s=new Skier(false);s.kleed('volw');W.add(s.g);extra.push(s)}while(nrs.length<n)nrs.push(nummer(nrs.length));
+  const eigen=Math.max(0,st.focus);let e=0;for(let i=0;i<n;i++){let s=me;if(i!==eigen){s=extra[e++];const[f,x,z]=opPad(t-i*GAT/cfg.len);s.set(poseAt(cfg,st.rij[i],f),x,z,env)}s.jm.color.setHex(JAS[i%6]);s.g.visible=true;nrs[i].visible=true;nrs[i].position.copy(s.J.head).multiplyScalar(env.k).add(s.g.position);nrs[i].position.y+=.36;const w=cam.position.distanceTo(W.localToWorld(nrs[i].position.clone()))*Math.tan(cam.fov*Math.PI/360)*.13;nrs[i].scale.set(w,w,1);nrs[i].position.y+=w*.4;
+   // wie tussen de camera en de gevolgde skiër staat, wordt even verborgen
+   if(st.focus>=0&&i!==eigen&&!st.stand){const q=cam.position.distanceTo(W.localToWorld(v3(s.J.com.x,s.J.com.y,s.J.com.z)));if(q<cam.position.distanceTo(tgt)*.85)s.g.visible=nrs[i].visible=false}}
+  for(;e<extra.length;e++)extra[e].g.visible=false;for(let i=n;i<nrs.length;i++)nrs[i].visible=false}
  function draw(dt){
-  const t=st.t,p=poseAt(cfg,st.F,t),[x,z]=path.at(t);me.set(p,x,z,env);OV.scale.copy(me.g.scale);OV.position.copy(me.g.position);const J=me.J;
+  const t=st.t,fi=Math.max(0,st.focus),[ft,x,z]=st.rij?opPad(t-fi*GAT/cfg.len):[t,...path.at(t)],p=poseAt(cfg,st.rij?st.rij[fi]:st.F,ft);me.set(p,x,z,env);OV.scale.copy(me.g.scale);OV.position.copy(me.g.position);const J=me.J;
   trail.forEach(m=>cfg.single?m.geometry.setDrawRange((CY*(path.N+1)-1)*6+6,Math.max(0,Math.floor(t*path.N-1)*6)):m.geometry.setDrawRange(0,Math.max(0,Math.floor((CY*(path.N+1)+t*path.N)-1)*6)));
   gh.g.visible=st.compare;if(st.compare){const s=Math.cos(p.psi)*1.35,q=-Math.sin(p.psi)*1.35;gh.set(poseAt(icfg,{},t),x+s,z+q,env)}
   // spray
@@ -264,24 +273,24 @@ function create(host){
   arr.forEach((a,i)=>{a.visible=st.load;const l=(i===out?p.out:1-p.out)*1.15;const f=me.ski[i].f;a.position.set(f.x,f.g+env.sink/env.k+.02,f.z);a.quaternion.setFromUnitVectors(UY,v3(Math.cos(J.yb)*Math.sin(p.lean),Math.cos(p.lean),-Math.sin(J.yb)*Math.sin(p.lean)).normalize());a.userData.a.scale.y=l;a.userData.a.position.y=l/2;a.userData.b.position.y=l+.05});
   pick.visible=!!st.pick;if(st.pick)pick.position.copy(zonePt(st.pick));
   // camera
-  let fov=34;const c=v3(x,.82*env.k+J.gy*env.k*.5,z);if(st.compare){c.x+=Math.cos(p.psi)*.67;c.z-=Math.sin(p.psi)*.67}W.localToWorld(c);tgt.copy(c);
-  const az=st.az+(st.follow?p.psi:0),el=clamp(st.el,-.16,1.53),asp=cam.aspect,d=st.dist*(st.compare?1.2:1)*(asp<.8?.8/asp:1)*(api.fit||1)*.72*Math.pow(env.k,.8);
+  let fov=34;const c=v3(x,.82*env.k+J.gy*env.k*.5,z);if(st.compare){c.x+=Math.cos(p.psi)*.67;c.z-=Math.sin(p.psi)*.67}if(st.rij&&(st.stand||st.focus<0)){const a=opPad(t-(st.rij.length-1)*GAT/cfg.len)[2],b=path.at(t)[1];if(st.stand){c.x=0;c.z=clamp(-st.cyc*path.per-7,a,b)}else{c.x=0;c.z=(a+b)/2}}W.localToWorld(c);tgt.copy(c);
+  const az=st.az+(st.follow&&!(st.rij&&st.focus<0)?p.psi:0),el=clamp(st.el,-.16,1.53),asp=cam.aspect,d=st.dist*(st.compare?1.2:1)*(asp<.8?.8/asp:1)*(api.fit||1)*.72*Math.pow(env.k,.8);
   const off=v3(Math.sin(az)*Math.cos(el),Math.sin(el),Math.cos(az)*Math.cos(el)).applyAxisAngle(UX,SLOPE*.6).multiplyScalar(d);cam.position.copy(tgt).add(off);
-  if(st.stand){cam.position.copy(W.localToWorld(v3(st.stand.x,1.65+env.A*.5,-st.cyc*path.per)));const e=cam.position.distanceTo(tgt);fov=clamp(114.6*Math.atan(1.45*Math.pow(env.k,.8)/e)/Math.min(1,cam.aspect*1.1),5,46)}if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+  if(st.stand){cam.position.copy(W.localToWorld(v3(st.stand.x,1.65+env.A*.5,-st.cyc*path.per)));const e=cam.position.distanceTo(tgt);fov=clamp(114.6*Math.atan((st.rij?3:1.45)*Math.pow(env.k,.8)/e)/Math.min(1,cam.aspect*1.1),5,46)}if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
   const lp=W.worldToLocal(cam.position.clone());const mh=.28+env.h(lp.x,lp.z);if(lp.y<mh){lp.y=mh;cam.position.copy(W.localToWorld(lp))}cam.lookAt(tgt);dome.position.copy(cam.position);
   sun.target.position.copy(tgt);sun.position.copy(tgt).add(v3(9,12,7));
-  W.updateMatrixWorld();R.render(S,cam);api.onframe&&api.onframe(J,p)}
+  W.updateMatrixWorld();rij(t);R.render(S,cam);api.onframe&&api.onframe(J,p)}
  const zonePt=k=>{const J=me.J,m=(a)=>a[0].clone().lerp(a[1],.5);return k==='hoofd'?J.head.clone():k==='romp'?m(J.sh):k==='bekken'?J.P.clone():k==='knie'?m(J.knee):k==='arm'?J.hand[0].clone():m(J.ank)};
  api.zoneAt=(cx,cy)=>{const r=R.domElement.getBoundingClientRect(),J=me.J,c=[['hoofd',J.head],['romp',J.sh[0]],['romp',J.sh[1]],['romp',J.C],['bekken',J.P],['bekken',J.hip[0]],['bekken',J.hip[1]],['knie',J.knee[0]],['knie',J.knee[1]],['arm',J.hand[0]],['arm',J.hand[1]],['arm',J.el[0]],['arm',J.el[1]],['ski',J.ank[0]],['ski',J.ank[1]]];for(const i of[0,1])for(const a of[.6,-.5]){const f=me.ski[i].f;c.push(['ski',v3(f.x+Math.sin(f.yaw)*a,0,f.z+Math.cos(f.yaw)*a)])}let b=null,bd=70;for(const[k,v]of c){const q=me.g.localToWorld(v.clone()).project(cam),d=Math.hypot((q.x+1)/2*r.width-cx,(1-q.y)/2*r.height-cy);if(d<bd){bd=d;b=k}}return b};
  // bediening
  const el=R.domElement,ptr=new Map();let mv=0,pd=0;el.style.touchAction='none';
  el.addEventListener('pointerdown',e=>{el.setPointerCapture(e.pointerId);ptr.set(e.pointerId,[e.clientX,e.clientY]);if(ptr.size===1)mv=0});
- el.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);mv+=Math.abs(dx)+Math.abs(dy);if(ptr.size===1){st.az-=dx*.0085;st.el=clamp(st.el+dy*.007,-.16,1.53)}else{const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)st.dist=clamp(st.dist*pd/d,2.2,16);pd=d;mv=99}dirty=1});
+ el.addEventListener('pointermove',e=>{const o=ptr.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);mv+=Math.abs(dx)+Math.abs(dy);if(ptr.size===1){st.az-=dx*.0085;st.el=clamp(st.el+dy*.007,-.16,1.53)}else{const[a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)st.dist=clamp(st.dist*pd/d,2.2,30);pd=d;mv=99}dirty=1});
  const up=e=>{if(ptr.delete(e.pointerId)&&e.type==='pointerup'&&mv<7&&!ptr.size&&api.ontap){const r=el.getBoundingClientRect();api.ontap(api.zoneAt(e.clientX-r.left,e.clientY-r.top))}pd=0};el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);
- el.addEventListener('wheel',e=>{e.preventDefault();st.dist=clamp(st.dist*Math.exp(e.deltaY*.001),2.2,16);dirty=1},{passive:false});
+ el.addEventListener('wheel',e=>{e.preventDefault();st.dist=clamp(st.dist*Math.exp(e.deltaY*.001),2.2,30);dirty=1},{passive:false});
  let dirty=1,last=0,hid=false;const ro0=()=>{const w=host.clientWidth,h=host.clientHeight;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);dirty=1};
  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);api.fit=h/Math.max(120,h-125);api.size=ro0;cam.updateProjectionMatrix();cfg&&draw(0)});ro.observe(host);
- api.render=()=>{dirty=1};api.draw=draw;api.hide=v=>hid=v;api.me=me;
+ api.render=()=>{dirty=1};api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
  api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
  return api}
 return{create,TECH,DRILL,WIE,OMG}})();

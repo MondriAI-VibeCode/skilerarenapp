@@ -1,5 +1,5 @@
 {const $=i=>document.getElementById(i),$$=(q,r=document)=>[...r.querySelectorAll(q)],esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
-const KEY='ski-fehleranalyse-1';let S={tab:'uitleg',les:0,gelezen:{},fout:'rucklage',oef:{goed:0,tot:0,per:{}},niveau:1,toets:null,best:0,naam:'',ana:{},dr:'vorhalte',snel:{best:0,rec:5},ex:null,exn:2,wie:'volw',omg:'piste',sw:'kind',so:'piste'};
+const KEY='ski-fehleranalyse-1';let S={tab:'uitleg',les:0,gelezen:{},fout:'rucklage',oef:{goed:0,tot:0,per:{}},niveau:1,toets:null,best:0,naam:'',ana:{},dr:'vorhalte',snel:{best:0,rec:5},ex:null,exn:2,wie:'volw',omg:'piste',sw:'kind',so:'piste',kl:{goed:0,tot:0}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
 const hot=self.claude?.hot;if(hot?.data?.S)Object.assign(S,hot.data.S);hot?.snapshot?.(()=>({S}));
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -8,11 +8,11 @@ const F=id=>FOUT.find(f=>f.id===id);
 
 /* 3D-beeld */
 let V=null;try{if(!self.THREE)throw 0;V=Ski3D.create($('view'));$('laad').remove()}catch(e){console.error(e);$('laad').textContent='Het 3D-beeld kan hier niet starten. Controleer je internetverbinding of probeer een andere browser. De teksten en vragen werken wel.'}
-const base={F:{},play:true,speed:.5,dist:5.4,follow:true,axes:false,com:false,load:false,compare:false,pick:null,wie:'volw',omg:'piste',stand:null,drill:null,stap:1,az:.5,el:.15,t:.15};
+const base={F:{},play:true,speed:.5,dist:5.4,follow:true,axes:false,com:false,load:false,compare:false,pick:null,wie:'volw',omg:'piste',stand:null,drill:null,stap:1,rij:null,focus:0,az:.5,el:.15,t:.15};
 let locked=false;
 function scene(o,keep){if(!V)return;const s=keep?{...V.st,...o}:{...base,...o};V.load(s);ui()}
 const ICO={p:'<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M4 2l12 7-12 7z"/></svg>',s:'<svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor"><path d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg>'};
-function ui(){if(!V)return;const s=V.st;$$('[data-o]').forEach(b=>{b.setAttribute('aria-pressed',!!s[b.dataset.o]);b.hidden=(locked||!!s.drill)&&(b.dataset.o==='compare'||b.dataset.o==='load')});$('volg').setAttribute('aria-pressed',s.follow);$('play').innerHTML=s.play?ICO.s:ICO.p;$('play').setAttribute('aria-label',s.play?'Pauze':'Afspelen');$('snel').textContent={.25:'¼×',.5:'½×',1:'1×'}[s.speed]||s.speed+'×'}
+function ui(){if(!V)return;const s=V.st;$$('[data-o]').forEach(b=>{b.setAttribute('aria-pressed',!!s[b.dataset.o]);b.hidden=(locked||!!s.drill||!!s.rij)&&(b.dataset.o==='compare'||b.dataset.o==='load')});$('volg').setAttribute('aria-pressed',s.follow);$('play').innerHTML=s.play?ICO.s:ICO.p;$('play').setAttribute('aria-label',s.play?'Pauze':'Afspelen');$('snel').textContent={.25:'¼×',.5:'½×',1:'1×'}[s.speed]||s.speed+'×'}
 const lock=v=>{locked=v;if(v&&V){V.st.compare=V.st.load=false}ui()};
 if(V){let meet=false,fr=0;
  $$('[data-v]').forEach(b=>b.onclick=()=>{[V.st.az,V.st.el]=b.dataset.v.split(',').map(Number);V.render()});
@@ -98,6 +98,29 @@ R.correcties=()=>{const o=OEFENING.find(x=>x.id===S.dr)||OEFENING[0],sh=n=>({tec
  $('correcties').innerHTML=`<h2>Correctieoefeningen</h2><label class="veld" for="dk">Kies een oefening (${OEFENING.length})<select id="dk">${OEFENING.map(x=>`<option value="${x.id}" ${x===o?'selected':''}>${x.de} – ${x.nl}</option>`).join('')}</select></label><h3>${o.nl}</h3><p>${o.doel}</p>${o.stap?`<div class="rij" role="group" aria-label="Startrichting">${['Start schuin','Start steiler','Start bij vallijn'].map((x,i)=>`<button data-s="${i+1}" aria-pressed="${!i}">${x}</button>`).join('')}</div>`:''}<dl class="f"><dt>Zo doe je het</dt><dd><ol>${o.zo.map(z=>`<li>${z}</li>`).join('')}</ol></dd><dt>Let hierop</dt><dd>${o.let}</dd><dt>Terrein</dt><dd>${o.ter}.</dd><dt>Helpt bij</dt><dd><div class="rij">${o.helpt.map(i=>`<button data-ft="${i}">${F(i).de}</button>`).join('')}</div></dd></dl><button class="go" id="dv">Volgende oefening</button>`;
  const naar=i=>{S.dr=i;save();R.correcties();$('panel').scrollTop=0};$('dk').onchange=e=>naar(e.target.value);$('dv').onclick=()=>naar(OEFENING[(OEFENING.indexOf(o)+1)%OEFENING.length].id);
  $$('#correcties [data-s]').forEach(b=>b.onclick=()=>{$$('#correcties [data-s]').forEach(x=>x.setAttribute('aria-pressed',x===b));scene(sh(+b.dataset.s))})};
+
+/* skiklas: zes skiërs achter elkaar, de eerste drie maken elk een andere fout */
+let KL=null;
+const klasBeeld=(f,o={})=>({tech:KL.tech,rij:KL.rij,focus:f,follow:f>=0,dist:f>=0?5.4:28,az:f>=0?.5:.62,el:f>=0?.13:.4,t:.3,...o});
+const klasKnop=()=>`<div class="rij" role="group" aria-label="Wie bekijk je?"><button data-kf="-1">Groep</button>${[0,1,2,3,4,5].map(i=>`<button data-kf="${i}" aria-label="Volg skiër ${i+1}">${i+1}</button>`).join('')}</div>`;
+const klasBind=f=>{const zet=b=>$$('#klas [data-kf]').forEach(x=>x.setAttribute('aria-pressed',x===b));$$('#klas [data-kf]').forEach(b=>{if(+b.dataset.kf===f)zet(b);b.onclick=()=>{const i=+b.dataset.kf,s=V?V.st:{};zet(b);scene(klasBeeld(i,s.focus>=0&&i>=0?{az:s.az,el:s.el,dist:s.dist,t:s.t,play:s.play,speed:s.speed}:{t:s.t??.3,play:s.play??true,speed:s.speed??.5}))}})};
+R.klas=()=>{if(KL&&KL.fase==='kies'){klasKies(-1);return}KL={tech:'lang',rij:Array(6).fill({})};scene(klasBeeld(-1));KL=null;const k=S.kl;
+ $('klas').innerHTML=`<h2>Skiklas: vind de drie fouten</h2><p>Zes skiërs rijden achter elkaar, elk met een nummer. Nummer 1 rijdt voorop. <b>Skiër 1, 2 en 3 maken elk een andere fout.</b> Skiër 4, 5 en 6 skiën goed. Die gebruik je om te vergelijken.</p><div class="opt"><button data-kn="1"><b>Rustig kijken</b><br>Je mag pauzeren, draaien en elke skiër apart volgen.</button><button data-kn="2"><b>Langs de piste</b><br>De groep komt twee keer voorbij op echte snelheid. Pauzeren en draaien kan niet.</button><button data-kn="3"><b>Langs de piste, subtiel</b><br>De groep komt twee keer voorbij en de fouten zijn kleiner.</button></div>${k.tot?`<p>Tot nu toe: <b>${k.goed} van ${k.tot}</b> fouten herkend.</p>`:''}`;
+ $$('#klas [data-kn]').forEach(b=>b.onclick=()=>{klasNieuw(+b.dataset.kn);$('panel').scrollTop=0})};
+function klasNieuw(n){const tech=Math.random()<.65?'lang':'kurz',w=shuf(FOUT.filter(f=>f.tech.includes(tech)&&f.id!=='nichtfertig')),d=w.slice(0,3),q=n===3?.65:1;
+ // keuzelijst: de drie fouten, plus fouten die er op lijken
+ const af=[...new Set(d.flatMap(f=>f.verwar))].map(F).filter(f=>!d.includes(f)&&f.id!=='blockiert'&&f.id!=='nichtfertig');
+ KL={n,tech,d,rij:[...d.map(f=>({[f.id]:q})),{},{},{}],l:[...d,...shuf(af).slice(0,4)].sort((a,b)=>a.de.localeCompare(b.de)),a:['','',''],run:0,x:Math.random()<.5?7:-7,fase:'kijk'};stil();if(n===1)klasKies(-1);else klasLangs()}
+function klasLangs(){stil();lock(true);scene({...klasBeeld(-1),play:false,stand:{x:KL.x},speed:1});document.body.classList.add('kijk','groot');const K=KL,over=2-K.run;
+ $('klas').innerHTML=`<p class="tag">${TECHNIEK[K.tech][0]}</p><p>${K.run?'Nog 1 keer.':'Kijk vooral naar skiër 1, 2 en 3. Zij komen als eerste.'}</p><div class="rij"><button class="go" id="kg">${K.run?'Nog een keer':'Laat de groep komen'}</button>${K.run?'<button id="kw">Ik weet het</button>':''}</div>`;
+ if($('kw'))$('kw').onclick=()=>klasKies(-1);$('kg').onclick=()=>{K.run++;$('klas').innerHTML=`<p class="tag">Keer ${K.run} van 2</p><p>Skiër 1, 2 en 3 hebben elk een andere fout.</p>`;const klaar=()=>{if(S.tab!=='klas'||KL!==K)return;K.run<2?klasLangs():klasKies(-1)};if(V){V.onpass=()=>setTimeout(klaar,400);scene({...klasBeeld(-1),stand:{x:K.x},speed:1})}else klaar()}}
+function klasKies(f){stil();const K=KL;K.fase='kies';lock(true);const dicht=K.n>1;if(dicht){scene({...klasBeeld(-1),play:false});document.body.classList.add('kijk');$('dicht').hidden=false;$('dicht').textContent='Wie maakte welke fout?'}else scene(klasBeeld(f));
+ $('klas').innerHTML=`<p class="tag">${TECHNIEK[K.tech][0]}: ${TECHNIEK[K.tech][1]}</p><h2>Welke fout maakt elke skiër?</h2>${dicht?'':'<p>Kies een nummer om die skiër van dichtbij te volgen.</p>'+klasKnop()}${[0,1,2].map(i=>`<label class="veld" for="ks${i}">Skiër ${i+1}<select id="ks${i}"><option value="">Kies een fout</option>${K.l.map(x=>`<option value="${x.id}" ${K.a[i]===x.id?'selected':''}>${x.de} (${x.nl.toLowerCase()})</option>`).join('')}</select></label>`).join('')}<p id="km" role="status"></p><button class="go" id="kc">Controleer</button>`;
+ if(!dicht)klasBind(f);[0,1,2].forEach(i=>$('ks'+i).onchange=e=>{K.a[i]=e.target.value});
+ $('kc').onclick=()=>{const m=K.a.map((a,i)=>a?0:i+1).filter(Boolean);if(m.length){$('km').innerHTML=`<b>Kies nog een fout voor skiër ${m.join(' en ')}.</b>`;return}klasUit();$('panel').scrollTop=0}}
+function klasUit(){stil();const K=KL,g=K.a.filter((a,i)=>a===K.d[i].id).length;K.fase='uit';S.kl.goed+=g;S.kl.tot+=3;save();lock(false);scene(klasBeeld(0));
+ $('klas').innerHTML=`<h2>${g} van de 3 fouten herkend</h2><p>Het beeld loopt weer. Kies een nummer om te volgen. Vergelijk met skiër 4, 5 of 6.</p>${klasKnop()}${K.d.map((f,i)=>{const ok=K.a[i]===f.id,v=F(K.a[i]);return`<div class="review"><h3 style="margin-top:0">Skiër ${i+1}: ${f.de}</h3><div class="fb ${ok?'goed':'fout'}"><p><b>${ok?'Goed herkend.':`Jij koos ${v.de}.`}</b> ${f.zie.join(' ')}</p>${ok?'':`<p>${f.verschil}</p>`}</div><p><b>Korrektur:</b> ${f.c}.</p><div class="rij"><button data-kb="${i}">Bekijk skiër ${i+1}</button><button data-ft="${f.id}">Foutenkaart</button></div>${drills(f)}</div>`}).join('')}<button class="go" id="kn">Nieuwe groep</button> <button id="kt">Ander niveau</button>`;
+ klasBind(0);$$('#klas [data-kb]').forEach(b=>b.onclick=()=>{const i=+b.dataset.kb,f=K.d[i];scene(klasBeeld(i,{az:f.az,el:f.el,follow:f.follow!==false,dist:f.el>.4?8:5.2,t:(f.t+i*4.6/Ski3D.TECH[K.tech].len)%1}));$$('#klas [data-kf]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.kf===i))});$('kn').onclick=()=>{klasNieuw(K.n);$('panel').scrollTop=0};$('kt').onclick=()=>{KL=null;R.klas();$('panel').scrollTop=0}}
 
 /* snel kijken: na elke goede beoordeling wordt de kijktijd korter */
 const TIJD=[5,4,3,2.5,2,1.5];let Q=null;
