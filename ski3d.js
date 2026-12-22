@@ -17,7 +17,11 @@ const TECH={
  pflugsteuern:{psi:.82,len:17,dur:5.6,lean:.2,ang:.75,skid:.12,H:.9,amp:.055,flex:.5,stance:.27,ps:1},
  lang:{psi:.98,len:24,dur:4.2,lean:.47,ang:.6,skid:.13,H:.895,amp:.07,flex:.52,stance:.26,counter:.16},
  kurz:{psi:.72,len:9.5,dur:2.0,lean:.4,ang:.85,skid:.3,H:.885,amp:.065,flex:.52,stance:.22,face:.8},
- carven:{psi:.92,len:34,dur:4.0,lean:.82,ang:.5,skid:0,H:.83,amp:.05,flex:.66,stance:.36,counter:.14}
+ carven:{psi:.92,len:34,dur:4.0,lean:.82,ang:.5,skid:0,H:.83,amp:.05,flex:.66,stance:.36,counter:.14},
+ grundschwung:{psi:.85,len:16,dur:5.2,lean:.28,ang:.72,skid:.2,H:.9,amp:.065,flex:.5,stance:.27,stem:1},
+ umsteigen:{psi:.95,len:24,dur:4.4,lean:.5,ang:.62,skid:.08,H:.88,amp:.06,flex:.55,stance:.28,counter:.14,step:1},
+ hang:{psi:0,len:11,dur:3.8,lean:0,ang:.6,skid:0,H:.9,amp:0,flex:.52,stance:.26,single:1,hangturn:1,psiF:t=>tussen(.04,1.55,t),v:t=>1.4*(1-smooth(.6,.97,t))+.05},
+ seitrutschen:{psi:0,len:6,dur:4.5,lean:0,ang:.5,skid:0,H:.9,amp:0,flex:.55,stance:.25,slip:1}
 };
 // oefenvormen: elke oefening is een techniek plus een aanpassing van de houding (modDrill)
 const tussen=(a,b,t)=>mix(a,b,smooth(0,.8,t));
@@ -57,6 +61,9 @@ function poseAt(c,F,t){
   p.wL=-.27*w;p.wR=.27*w;p.stance=mix(c.stance,.6,w);
   const L=p.lean;p.lean=mix(L,.03*s,w);p.trunk=mix(L*.25,-.2*s,w);const ki=.3*w*Math.abs(s)*(1-b);if(s>0)p.kR+=ki;else p.kL-=ki;p.skid*=1-w*.6;p.tw=-.1*s;
   p.lean*=1-b;p.trunk=mix(p.trunk,.12*s,b);p.out=mix(p.out,.42,b);p.H+=.05*b}
+ // basisvormen zonder heen-en-weer bocht: eerst de houding, daarna kunnen fouten erop werken
+ if(c.hangturn){const k=smooth(.05,.5,t)*(1-.5*smooth(.8,1,t));p.lean=.06+.4*k;p.trunk=.07*k-.03;p.lead=.1;p.tw=-.18;p.s=1;p.out=.6+.25*k;p.skid=.1*k;p.H=.92-.08*k}
+ if(c.slip){p.skid=1.45;p.lean=.14;p.trunk=-.05;p.tw=-1.25;p.s=1;p.out=.62;p.lead=.1}
  if(c.amp&&!c.ps){const pre=bump(t,-.012,.085),post=bump(t,.488,.085);p.pL=pre;p.pR=post}
  if(c.geen)p.geen=1;
  if(c.wie==='beginner'){p.H+=.02;p.flex-=.04;p.hx+=.05;p.stance+=.03}if(c.wie==='kind'){p.H-=.015;p.stance+=.04;p.fore-=.015;p.hx+=.05}
@@ -77,6 +84,10 @@ function poseAt(c,F,t){
  if(q=f('fersenschub')){const k=half*smooth(0,.16,u)*(1-smooth(.82,1,u));p.skid=mix(p.skid,.74*k,q);p.lean*=1-.42*q;p.trunk*=1-.5*q;p.tw=mix(p.tw,-.45*k,q)}
  if(q=f('stemm')){const e=smooth(.78,.97,u)+(1-smooth(.2,.46,u)),w=Math.min(1,e),next=u>.5?-half:half;if(next>0)p.wR=.36*q*w;else p.wL=-.36*q*w;p.stance+=.2*q*w;p.trunk+=.05*q*w*next}
  if(q=f('nichtfertig')){p.H+=.02*q}
+ // Grundschwung: bergski kort openen bij het inleiden, binnenski bijdraaien vóór de vallijn
+ if(c.stem){const e=smooth(.8,.97,u)+(1-smooth(.18,.42,u)),w=Math.min(1,e),next=u>.5?-half:half;if(next>0)p.wR=.33*w;else p.wL=-.33*w;p.stance+=.18*w;p.lean*=1-.4*w}
+ // Umsteigen: aan het eind van de bocht op de nieuwe buitenski stappen en de andere ski even optillen
+ if(c.step){const k=Math.min(1,smooth(.86,.99,u)+(1-smooth(.06,.3,u))),i=s>0?0:1,j=u>.5?1-i:i;p.lift=[0,0];p.lift[j]=.2*k;p.stance+=.12*k;p.out=mix(p.out,u>.5?0:1,k)}
  if(c.drill)modDrill(c,p,t);
  return p}
 function pathOf(c){const N=240,P=[];let x=0,z=0;const ds=c.len/N;for(let i=0;i<=N;i++){P.push([x,z]);const m=(i+.5)/N,psi=psiAt(c,m),d=ds*(c.v?c.v(m):1);x+=Math.sin(psi)*d;z+=Math.cos(psi)*d}
@@ -293,4 +304,4 @@ function create(host){
  api.render=()=>{dirty=1};api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
  api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
  return api}
-return{create,TECH,DRILL,WIE,OMG}})();
+return{create,TECH,DRILL,WIE,OMG,Skier,poseAt,techOf}})();

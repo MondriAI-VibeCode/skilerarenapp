@@ -31,7 +31,7 @@ $('full').onclick=()=>{const v=document.body.classList.toggle('vol');$('full').s
 /* navigatie */
 const R={};
 let tik=0,raf=0;const stil=()=>{clearInterval(tik);cancelAnimationFrame(raf);tik=raf=0;if(V)V.onpass=null;document.body.classList.remove('kijk','groot');$('klok').hidden=$('dicht').hidden=true};
-function go(t){if(!R[t])t='uitleg';S.tab=t;save();tap=null;stil();$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));$$('#panel>section').forEach(s=>s.hidden=s.id!==(t==='snel'?'snelkijk':t));document.body.classList.remove('vol');document.body.classList.toggle('geen',t==='video');V&&V.hide(t==='video');lock(false);R[t]();$('panel').scrollTop=0;$$('#nav [aria-current=true]')[0].scrollIntoView({block:'nearest',inline:'nearest'})}
+function go(t){if(!R[t])t='uitleg';S.tab=t;save();tap=null;stil();$$('#nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===t));$$('#panel>section').forEach(s=>s.hidden=s.id!==(t==='snel'?'snelkijk':t));document.body.classList.remove('vol');document.body.classList.toggle('geen',t==='video');document.body.classList.toggle('spel',t==='spoor');V&&V.hide(t==='video'||t==='spoor');if(t!=='spoor'&&self.Spoor)Spoor.weg();lock(false);R[t]();$('panel').scrollTop=0;$$('#nav [aria-current=true]')[0].scrollIntoView({block:'nearest',inline:'nearest'})}
 $$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.tab));
 
 /* 1 uitleg */
@@ -178,11 +178,28 @@ function uitslag(){const T=S.toets,g=T.q.filter(x=>x.a===0).length,n=T.q.length,
 R.toets=()=>{const T=S.toets;if(T&&T.q.every(x=>VRAAG[x.i])){T.af?uitslag():vraag();return}scene({...NEUT,F:{xbein:1},az:.1,el:.1});
  $('toets').innerHTML=`<h2>Vragen uit de databank</h2><p>Je krijgt 20 vragen uit een bank van ${VRAAG.length}. Elke toets is anders. Bij veel vragen beoordeel je een 3D-beeld. De vragen zijn moeilijk: soms is er geen fout te zien, soms zijn het er twee.</p><ul><li>Draai en vertraag het beeld zo vaak je wilt.</li><li>Feedback krijg je pas aan het eind.</li><li>Alle 20 goed geeft een oefencertificaat.</li></ul><button class="go" id="sta">Start de toets</button>`;$('sta').onclick=()=>begin(trek())};
 
+/* offline: service worker (alleen op een eigen website zoals GitHub Pages, niet in de claude.ai-weergave) */
+const SWK=['./','index.html','app.js','inhoud.js','ski3d.js','skier-mesh.js','houding.js','video.js','spoor-data.js','spoor.js','three.min.js'],MP='https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/',MPF=['pose.js','pose_web.binarypb','pose_solution_packed_assets_loader.js','pose_solution_packed_assets.data','pose_solution_simd_wasm_bin.js','pose_solution_simd_wasm_bin.wasm','pose_landmark_full.tflite'];
+let swOk=null,installEv=null;
+try{if('serviceWorker' in navigator&&self.caches)navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(()=>{swOk=true;S.tab==='offline'&&R.offline()},()=>{swOk=false;S.tab==='offline'&&R.offline()});else swOk=false}catch(e){swOk=false}
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEv=e;S.tab==='offline'&&R.offline()});
+const telBewaard=async(l,base)=>{let n=0;for(const f of l)try{if(await caches.match(new URL(f,base).href,{ignoreSearch:true}))n++}catch(e){}return n};
+R.offline=async()=>{scene({tech:'umsteigen',az:.4,el:.15});const el=$('offline');let st;
+ if(swOk===false)st='<div class="fb" style="background:var(--soft)"><p><b>Offline werkt alleen in de versie op je eigen website</b>, zoals GitHub Pages. In deze weergave kan de browser de app niet bewaren.</p></div>';
+ else if(swOk===null)st='<p>Even kijken of de app is bewaard…</p>';
+ else{const n=await telBewaard(SWK,location.href),v=await telBewaard(MPF,MP);st=`<div class="fb ${n===SWK.length?'goed':''}" ${n===SWK.length?'':'style="background:var(--soft)"'}><p><b>${n===SWK.length?'Klaar: de app werkt nu ook zonder internet op dit apparaat.':'De app wordt nog bewaard. Ververs de pagina over een paar seconden.'}</b></p></div><p>Video-analyse offline: ${v===MPF.length?'<b>klaar</b>.':'nog niet bewaard. Punten zelf zetten werkt wel altijd.'}</p>${v===MPF.length?'':'<button id="ovid">Ook video-analyse offline bewaren (ongeveer 16 MB)</button><p id="ovm" role="status" class="klein"></p>'}`}
+ el.innerHTML=`<h2>Offline gebruiken</h2><p>Op de berg is het bereik vaak slecht. Open de app één keer met internet, dan bewaart je telefoon hem. Daarna werkt hij ook zonder internet.</p>${st}${installEv?'<button class="go" id="oinst">Installeer als app</button>':''}
+ <h3>Zet de app op je beginscherm</h3><dl class="f"><dt>Android (Chrome)</dt><dd>Tik op de drie puntjes rechtsboven en kies <b>App installeren</b> of <b>Toevoegen aan startscherm</b>.</dd><dt>iPhone (Safari)</dt><dd>Tik op de deelknop (vierkant met pijl) en kies <b>Zet op beginscherm</b>.</dd><dt>Laptop (Chrome of Edge)</dt><dd>Klik op het installeer-icoon rechts in de adresbalk.</dd></dl>
+ <h3>Goed om te weten</h3><ul><li>Met internet haalt de app altijd de nieuwste versie op. Zonder internet gebruikt hij de bewaarde versie.</li><li>Je voortgang blijft op dit apparaat staan, ook offline.</li><li>Automatisch zoeken in een video werkt offline alleen als je die eerst bewaart. Gebruik daarvoor wifi.</li></ul>`;
+ if($('oinst'))$('oinst').onclick=async()=>{installEv.prompt();await installEv.userChoice.catch(()=>{});installEv=null;R.offline()};
+ if($('ovid'))$('ovid').onclick=async()=>{const b=$('ovid');b.disabled=true;try{const c=await caches.open('ski-app-extern');let i=0;for(const f of MPF){$('ovm').textContent=`Bestand ${++i} van ${MPF.length} wordt opgehaald…`;const u=MP+f;if(!await c.match(u)){const r=await fetch(u,{mode:'cors'});if(!r.ok)throw 0;await c.put(u,r)}}R.offline()}catch(e){$('ovm').textContent='Dat lukte niet. Controleer je internetverbinding en probeer het opnieuw.';b.disabled=false}}};
+
 /* woorden */
 R.woorden=()=>{scene({tech:'kurz',follow:false,az:.3,el:.15});$('woorden').innerHTML=`<h2>Duitse vaktaal</h2><p>De Anwärter-opleiding is meestal in het Duits. Deze woorden gebruik je in elke analyse.</p><dl class="wl" lang="de">${WOORD.map(w=>`<div><dt>${w[0]}</dt><dd lang="nl">${w[1]}</dd></div>`).join('')}</dl><h3>Over de inhoud</h3><p>De beelden zijn 3D-modellen, geen gefilmde skiërs. De hoeken, het zwaartepunt en de belasting zijn berekend met een vereenvoudigd lichaamsmodel. De vaktermen volgen Oostenrijkse lesstof. De eisen verschillen per deelstaat: het materiaal van je eigen Landesskilehrerverband gaat altijd voor.</p><p>Bronnen: <a href="https://www.sbssv.at/fileadmin/userdaten/bilder/elearning/wissen/erwachsenehefte.pdf">Salzburger Skilehrerverband, Erwachsenenheft</a>, <a href="https://www.edugroup.at/fileadmin/DAM/Gegenstandsportale/ARGE_BSP/PH_BWL_und_Methodik_2020.pdf">Bewegungslehre und Methodik 2020</a>, <a href="https://mitmannsgruber.net/wp-content/uploads/2015/06/Skriptum-Methodik-Skilauf.pdf">Skriptum Methodik Skilauf</a>.</p>`};
 
 /* eigen video */
 R.video=()=>{};{ const id=['a1','a2','a3','a4'];id.forEach(i=>{$(i).value=S.ana[i]||'';$(i).oninput=e=>{S.ana[i]=e.target.value;save()}});
  $('kop').onclick=()=>{const t=['Fehlerbild','Ursache','Auswirkung','Korrektur'].map((k,i)=>k+': '+$(id[i]).value).join('\n');navigator.clipboard.writeText(t).then(()=>$('kop').textContent='Gekopieerd',()=>$('kop').textContent='Kopiëren lukt hier niet');setTimeout(()=>$('kop').textContent='Analyse kopiëren',2500)}}
-self.SkiApp={F,drills,esc,vul:a=>['a1','a2','a3','a4'].forEach((i,n)=>{$(i).value=a[n];$(i).oninput({target:$(i)})})};
+R.spoor=()=>{if(self.Spoor)Spoor.toon()};
+self.SkiApp={S,save,go,F,drills,esc,vul:a=>['a1','a2','a3','a4'].forEach((i,n)=>{$(i).value=a[n];$(i).oninput({target:$(i)})})};
 go(S.tab)}
