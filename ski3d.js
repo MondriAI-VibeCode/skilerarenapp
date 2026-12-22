@@ -243,13 +243,14 @@ function create(host){
   trees=new T.InstancedMesh(tree,treeM,L.length);const gp=new T.PlaneGeometry(5,5);gp.rotateX(-PI/2);blobs=new T.InstancedMesh(gp,new T.MeshBasicMaterial({map:blob,transparent:true,depthWrite:false}),L.length);
   const tilt=new T.Quaternion().setFromAxisAngle(UX,-SLOPE);L.forEach(([x,z,s,r],i)=>{const y=Math.pow(Math.max(0,Math.abs(x)-13),2)*.006;m.compose(v3(x,y,z),tilt.clone().multiply(qa(UY,r)),v3(s,s*1.15,s));trees.setMatrixAt(i,m);m.compose(v3(x-.8*s,y+.05,z+.5*s),new T.Quaternion(),v3(s,s,s));blobs.setMatrixAt(i,m)});W.add(trees,blobs);
   const pg=new T.CylinderGeometry(.035,.035,2,8);pg.translate(0,.95,0);const N2=[];for(let c=a;c<a+n;c++)for(const s of[1,-1])if(per>12||c%2===0)N2.push([s*11.5,c*per+(s>0?0:per*.5)]);pole=new T.InstancedMesh(pg,new T.MeshLambertMaterial({color:0xd8141f}),N2.length);N2.forEach(([x,z],i)=>{m.compose(v3(x,0,z),tilt,v3(1,1,1));pole.setMatrixAt(i,m)});W.add(pole);Wd={a,n}}
+ let DK=document.documentElement.classList.contains('donker');
  let Wd,env={k:1,sink:0,A:0,h:()=>0},wk='';
  function omgeving(per){const o=OMG[st.omg],n=Math.max(2,Math.round(per/4.1));SLOPE=o.sl||.25;W.rotation.x=SLOPE;
   env={k:WIE[st.wie].k,sink:(o.sink||0)*WIE[st.wie].k,A:o.A||0,h:o.A?(x,z)=>{const f=1-smooth(8.5,11.5,Math.abs(x));return o.A*f*(.5+.5*Math.cos(PI*x/2)*Math.cos(2*PI*n*z/per))}:()=>0};
   const key=[st.omg,per.toFixed(2)].join();if(key!==wk){wk=key;world(per,0)}
   snow.bumpMap=o.sink||o.eis||o.A?sz:sb;snow.bumpScale=o.eis?.012:o.sink?.05:.03;snow.roughness=o.eis?.2:.82;snow.color.setHex(o.eis?0xa9c9e0:0xf3f7fc);snow.envMapIntensity=o.eis?.95:.62;
   const m=!!o.mist;S.fog.color.setHex(m?0xdde3e8:0xcfe2f1);S.fog.near=m?5:45;S.fog.far=m?27:330;BG.visible=dome.visible=!m;S.background=m?S.fog.color:null;sun.intensity=m?.25:1.55;hem.intensity=m?.75:.22;
-  trM.opacity=o.eis?.45:.8;trM.color.setHex(o.sink?0x6f97c2:0x7fa6cf);spray.material.size=o.sink?.2:.085;me.kleed(st.wie);gh.kleed(st.wie)}
+  trM.opacity=o.eis?.45:.8;trM.color.setHex(o.sink?0x6f97c2:0x7fa6cf);if(DK){trM.color.setHex(0x173a6e);trM.opacity=.95}spray.material.size=o.sink?.2:.085;me.kleed(st.wie);gh.kleed(st.wie)}
  // sporen
  const trM=new T.MeshStandardMaterial({color:0x7fa6cf,roughness:1,transparent:true,opacity:.8,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,envMapIntensity:.4}),trail=[0,1].map(()=>{const m=new T.Mesh(new T.BufferGeometry(),trM);m.receiveShadow=true;m.frustumCulled=false;W.add(m);return m}),CY=3;
  // stuifsneeuw
@@ -329,7 +330,7 @@ function create(host){
  el.addEventListener('wheel',e=>{e.preventDefault();st.dist=clamp(st.dist*Math.exp(e.deltaY*.001),2.2,30);dirty=1},{passive:false});
  let dirty=1,last=0,hid=false;const ro0=()=>{const w=host.clientWidth,h=host.clientHeight;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);dirty=1};
  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);api.fit=h/Math.max(120,h-125);api.size=ro0;cam.updateProjectionMatrix();cfg&&draw(0)});ro.observe(host);
- api.render=()=>{dirty=1};api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
+ api.render=()=>{dirty=1};api.donker=v=>{DK=v;R.toneMappingExposure=v?.66:.92;dome.material.color.setHex(v?0x66788f:0xffffff);if(cfg)omgeving(path.per);dirty=1};api.donker(DK);api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
  api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play&&st.q){st.q.t+=dt*st.speed/cfg.dur;draw(dt);dirty=0}else if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
  return api}
 return{create,TECH,DRILL,WIE,OMG,Skier,poseAt,techOf}})();

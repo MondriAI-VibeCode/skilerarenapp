@@ -216,6 +216,8 @@ R.woorden=()=>{scene({tech:'kurz',follow:false,az:.3,el:.15});$('woorden').inner
 /* eigen video */
 R.video=()=>{};{ const id=['a1','a2','a3','a4'];id.forEach(i=>{$(i).value=S.ana[i]||'';$(i).oninput=e=>{S.ana[i]=e.target.value;save()}});
  $('kop').onclick=()=>{const t=['Fehlerbild','Ursache','Auswirkung','Korrektur'].map((k,i)=>k+': '+$(id[i]).value).join('\n');navigator.clipboard.writeText(t).then(()=>$('kop').textContent='Gekopieerd',()=>$('kop').textContent='Kopiëren lukt hier niet');setTimeout(()=>$('kop').textContent='Analyse kopiëren',2500)}}
+function donker(v){S.donker=v;save();document.documentElement.classList.toggle('donker',v);const b=$('donker');if(b){b.setAttribute('aria-pressed',v);b.querySelector('span').textContent=v?'Licht':'Donker'}if(V&&V.donker)V.donker(v);if(self.SpoorDonker)SpoorDonker(v)}
+if($('donker')){$('donker').onclick=()=>donker(!S.donker);donker(!!S.donker)}
 R.spoor=()=>{if(!self.Spoor||typeof SPOOR==='undefined'){$('spoor').innerHTML='<h2>Spoorkeuze laadt niet</h2><p>Het bestand '+(typeof SPOOR!=='undefined'?'spoor.js':'spoor-data.js')+' ontbreekt of is oud. Zet het opnieuw op GitHub en ververs de pagina.</p>';return}Spoor.toon()};
 self.SkiApp={S,save,go,F,drills,esc,get KL(){return KL},get V(){return V},vul:a=>['a1','a2','a3','a4'].forEach((i,n)=>{$(i).value=a[n];$(i).oninput({target:$(i)})})};
 go(S.tab)}
