@@ -115,6 +115,9 @@ function basis(q,y,z){Y.copy(y).normalize();X.crossVectors(Y,z).normalize();Z.cr
 const qa=(ax,a)=>new T.Quaternion().setFromAxisAngle(ax,a),UX=v3(1,0,0),UY=v3(0,1,0),UZ=v3(0,0,1);
 const rot=(yaw,roll,rel,pitch)=>qa(UY,yaw).multiply(qa(UZ,-roll)).multiply(qa(UY,rel)).multiply(qa(UX,pitch));
 function ik(a,b,l1,l2,pole){const d=b.clone().sub(a);let L=d.length();const mx=(l1+l2)*.9995;d.normalize();if(L>mx){L=mx}const c=clamp((l1*l1+L*L-l2*l2)/(2*l1*L),-1,1),s=Math.sqrt(1-c*c),n=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();return a.clone().addScaledVector(d,l1*c).addScaledVector(n,l1*s)}
+// Mondriaan-logo op de jas: één gedeelde textuur, wit vlak met het logo uit de kop van de pagina
+let LOGO=null;function logoTex(){if(LOGO)return LOGO;const c=document.createElement('canvas');c.width=640;c.height=264;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,640,264);LOGO=new T.CanvasTexture(c);LOGO.anisotropy=4;
+ const im=new Image();im.onload=()=>{x.drawImage(im,20,16,600,232);LOGO.needsUpdate=true};const el=document.getElementById('logo');if(el)im.src=el.src;return LOGO}
 class Skier{
  kleed(w){const c=WIE[w];this.kop=c.kop||1;this.head.scale.setScalar(this.kop);if(!this.ghost){this.jm.color.setHex(c.jas);this.bm.color.setHex(c.broek)}}
  constructor(ghost){
@@ -138,7 +141,11 @@ class Skier{
    c=mix(c,${dark},smoothstep(1.50,1.503,vB.y));
    c=mix(c,${dark},ln(vB.x,.009)*step(0.,vB.z)*step(.95,vB.y));
    c=mix(c,${dark},ln(vB.x*sign(vB.x)-.1-(vB.y-1.05)*.25,.006)*step(.99,vB.y)*step(vB.y,1.13)*step(0.,vB.z));
-   c*=1.-.25*ln(vB.y-1.2,.004)*(1.-arm)`));
+   c*=1.-.25*ln(vB.y-1.2,.004)*(1.-arm);
+   vec2 fu=vec2((vB.x-.03)/.13,(vB.y-1.282)/.05),bu=vec2((.14-vB.x)/.28,(vB.y-1.16)/.108);
+   float fi=step(0.,fu.x)*step(fu.x,1.)*step(0.,fu.y)*step(fu.y,1.)*step(.02,vB.z)*(1.-arm),bi=step(0.,bu.x)*step(bu.x,1.)*step(0.,bu.y)*step(bu.y,1.)*step(vB.z,-.02)*(1.-arm);
+   c=mix(c,pow(texture2D(logo,clamp(fu,0.,1.)).rgb,vec3(2.2)),fi);c=mix(c,pow(texture2D(logo,clamp(bu,0.,1.)).rgb,vec3(2.2)),bi)`));
+  if(!ghost){const j=this.jm,ob=j.onBeforeCompile;j.onBeforeCompile=q=>{q.uniforms.logo={value:logoTex()};ob(q);q.fragmentShader='uniform sampler2D logo;\n'+q.fragmentShader}}
   skin('pants',paint(this.bm=mat(0x18212e,{roughness:.75}),`
    float o=ax-.097;c=mix(c,vec3(.75,.77,.8),ln(vB.z+.005,.011)*step(.045,o)*step(vB.y,.86)*step(.27,vB.y));
    c=mix(c,vec3(.45,.02,.03),ln(vB.z-.017,.006)*step(.045,o)*step(vB.y,.86)*step(.27,vB.y));
