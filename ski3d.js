@@ -265,7 +265,7 @@ function create(host){
 
  const st={tech:'lang',F:{},t:.2,play:true,speed:.5,az:.6,el:.16,dist:6,follow:true,axes:false,com:false,load:false,compare:false,pick:null,wie:'volw',omg:'piste',stand:null,drill:null,stap:1,cyc:0,rij:null,focus:0},api={st,onframe:null};
  let cfg,path,icfg,ipath;
- api.load=o=>{Object.assign(st,o);st.F={...(o.F||st.F)};cfg=techOf(st.tech,st.F,st.drill,st.stap,st.wie,st.omg);path=pathOf(cfg);icfg=techOf(st.tech,{},null,1,st.wie,st.omg);ipath=pathOf(icfg);omgeving(path.per);sv.forEach(q=>q[3]=0);sp.fill(-99);st.cyc=0;tracks();if(st.stand){const v=path.per/cfg.dur,a=-Math.min(32,v*6)/path.per;st.cyc=Math.floor(a);st.t=a-st.cyc;st.end=Math.min(15,v*3.2)/path.per+(st.rij?(st.rij.length-1)*GAT/cfg.len:0)}if(!st.rij)me.kleed(st.wie);{const q=st.rij?15:3.2;if(sun.shadow.camera.right!==q){Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q});sun.shadow.camera.updateProjectionMatrix()}}draw(0)};
+ api.load=o=>{Object.assign(st,o);st.F={...(o.F||st.F)};cfg=techOf(st.tech,st.F,st.drill,st.stap,st.wie,st.omg);path=pathOf(cfg);icfg=techOf(st.tech,{},null,1,st.wie,st.omg);ipath=pathOf(icfg);omgeving(path.per);sv.forEach(q=>q[3]=0);sp.fill(-99);st.cyc=0;tracks();if(st.stand){const v=path.per/cfg.dur,a=-Math.min(32,v*6)/path.per;st.cyc=Math.floor(a);st.t=a-st.cyc;st.end=Math.min(15,v*3.2)/path.per+(st.rij?(st.rij.length-1)*GAT/cfg.len:0)}if(st.q){st.cyc=0;st.t=0;st.end=1e9;st.q.t=st.q.t||0;st.q.starts=st.q.starts||[];st.q.arr=st.q.arr||[];qcam=null}if(!st.rij)me.kleed(st.wie);{const q=st.rij?15:3.2;if(sun.shadow.camera.right!==q){Object.assign(sun.shadow.camera,{left:-q,right:q,top:q,bottom:-q});sun.shadow.camera.updateProjectionMatrix()}}draw(0)};
  function tracks(){for(const k of[0,1]){const P=[],I=[];let n=0;for(let c=-CY;c<=0;c++)for(let i=0;i<=path.N;i++){const t=i/path.N,p=poseAt(cfg,st.F,Math.min(t,.9999)),f=feet(p,path.P[i][0]+c*path.dx,path.P[i][1]+c*path.per)[k],rel=Math.abs(Math.sin(f.yaw-p.psi)),w=((env.sink?.1:.032)+rel*.72)*env.k,ox=path.P[i][0]+c*path.dx,oz=path.P[i][1]+c*path.per,cx=Math.cos(p.psi),sx=-Math.sin(p.psi);{const X=ox+(f.x-ox)*env.k,Zz=oz+(f.z-oz)*env.k,e=env.A?.014:.004;P.push(X+cx*w,env.h(X+cx*w,Zz+sx*w)+e,Zz+sx*w,X-cx*w,env.h(X-cx*w,Zz-sx*w)+e,Zz-sx*w)}if(i||c>-CY)I.push(n-2,n-1,n,n,n-1,n+1);n+=2}
    const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const N=g.attributes.normal;for(let i=0;i<N.count;i++)N.setXYZ(i,0,1,0);trail[k].geometry.dispose();trail[k].geometry=g}}
  const tgt=v3(),hd={v:0};
@@ -278,7 +278,28 @@ function create(host){
    // wie tussen de camera en de gevolgde skiër staat, wordt even verborgen
    if(st.focus>=0&&i!==eigen&&!st.stand){const q=cam.position.distanceTo(W.localToWorld(v3(s.J.com.x,s.J.com.y,s.J.com.z)));if(q<cam.position.distanceTo(tgt)*.85)s.g.visible=nrs[i].visible=false}}
   for(;e<extra.length;e++)extra[e].g.visible=false;for(let i=n;i<nrs.length;i++)nrs[i].visible=false}
- function draw(dt){
+ let qcam=null;
+ // een voor een: de groep wacht boven, de leraar staat 4 bochten lager; na 'stok omhoog' komt de volgende skiër, rijdt voorlangs en sluit 4 bochten verder aan
+ function drawQ(dt){const q=st.q,n=st.rij.length,K=-2,E=2,TOP=opPad(K),BOT=opPad(E),sx=st.stand.x,side=sx>0?-1:1;
+  const rust=dir=>{const p=poseAt(cfg,{},0);p.psi=dir*PI/2*.92;p.skid=0;p.s=0;p.lean=0;p.trunk=0;p.tw=0;p.lead=0;p.H=cfg.H+cfg.amp*.6;return p};
+  const top=i=>[TOP[1]+side*(1.6+i*1.45),TOP[2]-4.5],bot=j=>[BOT[1]+side*(1.6+j*1.45),BOT[2]+5];
+  while(extra.length<n-1){const s=new Skier(false);s.kleed('volw');W.add(s.g);extra.push(s)}while(nrs.length<n)nrs.push(nummer(nrs.length));
+  const act=q.starts.length-1;let e=0,doel=null,aantalAan=0;q.arr.forEach(a=>a&&aantalAan++);
+  for(let i=0;i<n;i++){const s=i===Math.max(0,act)?me:extra[e++];let p,x,z;
+   if(i>=q.starts.length){[x,z]=top(i);p=rust(side)}
+   else{const g=(q.t-q.starts[i])*(q.v||1),G=K+g;
+    if(G<E){const[f,a,b]=opPad(G);p=poseAt(cfg,st.rij[i],f);const w=clamp(g/.18,0,1);const[x0,z0]=top(i);x=x0+(a-x0)*w;z=z0+(b-z0)*w;if(w<1){p.lean*=w;p.skid*=w}if(i===act)doel=[x,z,me]}
+    else{const k=clamp((G-E)/.35,0,1),j=q.ord?q.ord.indexOf(i):-1,[x1,z1]=bot(j<0?aantalAan:j);x=BOT[1]+(x1-BOT[1])*k;z=BOT[2]+(z1-BOT[2])*k;p=k<.6?poseAt(cfg,st.rij[i],E-Math.floor(E)):rust(-side);
+     if(k>=1&&!q.arr[i]){q.arr[i]=1;(q.ord=q.ord||[]).push(i);api.onaankomst&&setTimeout(()=>api.onaankomst(i),0)}if(i===act&&k<1)doel=[x,z,me]}}
+   s.set(p,x,z,env);s.jm.color.setHex(JAS[i%6]);s.g.visible=true;nrs[i].visible=true;nrs[i].position.copy(s.J.head).multiplyScalar(env.k).add(s.g.position);nrs[i].position.y+=.36;const w=cam.position.distanceTo(W.localToWorld(nrs[i].position.clone()))*Math.tan(cam.fov*Math.PI/360)*.11;nrs[i].scale.set(w,w,1);nrs[i].position.y+=w*.4}
+  for(;e<extra.length;e++)extra[e].g.visible=false;for(let i=n;i<nrs.length;i++)nrs[i].visible=false;
+  trail.forEach(m=>m.geometry.setDrawRange(0,0));gh.g.visible=false;OV.visible=false;
+  // de leraar kijkt naar wie er rijdt, anders naar de groep die wacht of al beneden staat
+  let c,br;if(doel){c=v3(doel[0],.9*env.k,doel[1]);br=1.6}else{const allen=q.starts.length>=n&&q.arr.filter(Boolean).length>=n,mid=q.starts.length&&!allen&&q.arr.filter(Boolean).length===q.starts.length&&!q.kijkBoven?null:null;const[a,b]=allen||q.kijkBeneden?bot((n-1)/2):top((q.starts.length+n-1)/2);c=v3(a,.8*env.k,b);br=5.2}
+  W.updateMatrixWorld();W.localToWorld(c);if(!qcam)qcam=c.clone();else qcam.lerp(c,dt?1-Math.exp(-dt*9):1);tgt.copy(qcam);
+  cam.position.copy(W.localToWorld(v3(sx,1.65+env.A*.5,0)));const eD=cam.position.distanceTo(tgt),fov=clamp(114.6*Math.atan(br*Math.pow(env.k,.8)/eD)/Math.min(1,cam.aspect*1.1),5,50);if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
+  cam.lookAt(tgt);dome.position.copy(cam.position);sun.target.position.copy(tgt);sun.position.copy(tgt).add(v3(9,12,7));W.updateMatrixWorld();R.render(S,cam);api.onframe&&api.onframe(me.J,poseAt(cfg,{},.3))}
+ function draw(dt){if(st.q)return drawQ(dt);OV.visible=true;
   const t=st.t,fi=Math.max(0,st.focus),[ft,x,z]=st.rij?opPad(t-fi*GAT/cfg.len):[t,...path.at(t)],p=poseAt(cfg,st.rij?st.rij[fi]:st.F,ft);me.set(p,x,z,env);OV.scale.copy(me.g.scale);OV.position.copy(me.g.position);const J=me.J;
   trail.forEach(m=>cfg.single?m.geometry.setDrawRange((CY*(path.N+1)-1)*6+6,Math.max(0,Math.floor(t*path.N-1)*6)):m.geometry.setDrawRange(0,Math.max(0,Math.floor((CY*(path.N+1)+t*path.N)-1)*6)));
   gh.g.visible=st.compare;if(st.compare){const s=Math.cos(p.psi)*1.35,q=-Math.sin(p.psi)*1.35;gh.set(poseAt(icfg,{},t),x+s,z+q,env)}
@@ -309,6 +330,6 @@ function create(host){
  let dirty=1,last=0,hid=false;const ro0=()=>{const w=host.clientWidth,h=host.clientHeight;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);dirty=1};
  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);api.fit=h/Math.max(120,h-125);api.size=ro0;cam.updateProjectionMatrix();cfg&&draw(0)});ro.observe(host);
  api.render=()=>{dirty=1};api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
- api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
+ api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play&&st.q){st.q.t+=dt*st.speed/cfg.dur;draw(dt);dirty=0}else if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
  return api}
 return{create,TECH,DRILL,WIE,OMG,Skier,poseAt,techOf}})();
