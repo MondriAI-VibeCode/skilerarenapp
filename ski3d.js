@@ -330,7 +330,7 @@ function create(host){
  el.addEventListener('wheel',e=>{e.preventDefault();st.dist=clamp(st.dist*Math.exp(e.deltaY*.001),2.2,30);dirty=1},{passive:false});
  let dirty=1,last=0,hid=false;const ro0=()=>{const w=host.clientWidth,h=host.clientHeight;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);dirty=1};
  const ro=new ResizeObserver(()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;R.setPixelRatio(Math.min(2,devicePixelRatio||1));R.setSize(w,h);cam.aspect=w/h;cam.setViewOffset(w,h,-(api.sx||0)/2,24,w,h);api.fit=h/Math.max(120,h-125);api.size=ro0;cam.updateProjectionMatrix();cfg&&draw(0)});ro.observe(host);
- api.render=()=>{dirty=1};api.donker=v=>{DK=v;R.toneMappingExposure=v?.66:.92;dome.material.color.setHex(v?0x66788f:0xffffff);if(cfg)omgeving(path.per);dirty=1};api.donker(DK);api.draw=draw;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
+ api.render=()=>{dirty=1};api.donker=v=>{DK=v;R.toneMappingExposure=v?.66:.92;dome.material.color.setHex(v?0x66788f:0xffffff);if(cfg)omgeving(path.per);dirty=1};api.donker(DK);api.draw=draw;api.q=true;api.hide=v=>hid=v;api.me=me;api.nrs=nrs;
  api.start=()=>{const f=n=>{requestAnimationFrame(f);const dt=Math.min(.05,(n-last)/1000);last=n;if(hid||!cfg||!host.clientWidth)return;if(st.play&&st.q){st.q.t+=dt*st.speed/cfg.dur;draw(dt);dirty=0}else if(st.play){const d=dt*st.speed;st.t+=d/cfg.dur;if(st.t>=1){st.t-=1;st.cyc++}draw(d);if(st.stand&&st.cyc+st.t>=st.end){st.play=false;const f=api.onpass;api.onpass=null;f&&f()}dirty=0}else if(dirty){draw(0);dirty=0}};requestAnimationFrame(f)};
  return api}
 return{create,TECH,DRILL,WIE,OMG,Skier,poseAt,techOf}})();
